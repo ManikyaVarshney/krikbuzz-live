@@ -1,0 +1,2 @@
+-- Reference schema. server/src/db.js creates these tables automatically at boot.
+-- SQLite WAL is enabled for concurrent readers during live delivery writes.
