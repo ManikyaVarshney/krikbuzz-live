@@ -1,42 +1,45 @@
-# Krikbuzz Live — Testing Guide
+﻿# Krikbuzz Live â€” Testing Guide
 
 ## 1. Purpose
 
-This document describes the functional, API, real-time, security and deployment checks for Krikbuzz Live.
+This document records the functional, API, real-time, security, AI and deployment testing performed for Krikbuzz Live.
 
-Tests must be executed against the running application. A test should only be marked **PASS** after its expected result has been observed.
+A test is marked PASS only when its expected result has been observed. PARTIAL means the feature works with documented limitations. NOT TESTED means no verified execution result is available.
 
 ## 2. Test Environment
 
 | Component | Configuration |
 |---|---|
-| Frontend | React + Vite |
-| Backend | Node.js + Express |
+| Frontend | React 18 + Vite 6 |
+| Backend | Node.js 22 + Express |
 | Database | SQLite |
 | Real-time communication | WebSocket |
 | Authentication | JWT |
-| Browser | Chrome or another modern browser |
+| Frontend hosting | Render Static Site |
+| Backend hosting | Render Web Service |
 | Local frontend | http://localhost:5173 |
-| Local backend | http://localhost:4000 |
+| Local test backend | http://localhost:4001 |
+| Production frontend | https://krikbuzz-live-client-oq1x.onrender.com |
+| Production backend | https://krikbuzz-live-etws.onrender.com |
 
-## 3. Start the Application
+## 3. Start the Local Application
 
-Open two CMD terminals.
+Run commands from the project root.
 
-### Terminal 1 — Backend
+### Terminal 1 â€” Backend
 
 ```cmd
-cd /d "D:\Development\India AI\krikbuzz-live-local\krikbuzz-live"
-npm run start --workspace server
+cd /d "D:\Development\India AI\krikbuzz-live-github"
+npm run start
 ```
 
-Expected: Backend starts without a fatal error and reports its listening address.
+For isolated local testing, environment variables can be configured before startup.
 
-### Terminal 2 — Frontend
+### Terminal 2 â€” Frontend
 
 ```cmd
-cd /d "D:\Development\India AI\krikbuzz-live-local\krikbuzz-live"
-npm run dev --workspace client
+cd /d "D:\Development\India AI\krikbuzz-live-github\client"
+npm run dev
 ```
 
 Open:
@@ -45,74 +48,90 @@ Open:
 http://localhost:5173
 ```
 
+Note: The local test backend previously used port 4001 with a separate SQLite test database.
+
 ## 4. Functional Test Cases
 
-| ID | Test | Expected Result | Status |
+| ID | Test | Status | Notes |
 |---|---|---|---|
-| F01 | Open dashboard | Dashboard loads without a fatal frontend error | Pending |
-| F02 | View demo match | Match information and score are displayed | Pending |
-| F03 | View ball feed | Delivery information is displayed | Pending |
-| F04 | Register a new fan | Valid registration creates an account | Pending |
-| F05 | Login | Valid credentials authenticate successfully | Pending |
-| F06 | Invalid login | Invalid credentials are rejected | Pending |
-| F07 | Submit prediction | Valid prediction is saved | Pending |
-| F08 | Duplicate prediction | Duplicate prediction is rejected | Pending |
-| F09 | View leaderboard | Available ranking information is displayed | Pending |
-| F10 | Send fan chat message | Valid message appears in the match chat | Pending |
-| F11 | Ask the Match | Supported questions return answers based on available match data | Pending |
-| F12 | Responsive layout | Main interface remains usable on mobile and desktop | Pending |
+| F01 | Open dashboard | PASS | Main application interface verified |
+| F02 | View demo match | PASS | Demo match data returned |
+| F03 | View ball feed | PASS | Stored delivery events retrieved |
+| F04 | Register a new fan | PASS | Signup returned HTTP 201 |
+| F05 | Login | PASS | Login returned HTTP 200 |
+| F06 | Invalid login | NOT TESTED | Requires a separate negative test |
+| F07 | Submit prediction | PASS | Prediction returned HTTP 201 |
+| F08 | Duplicate prediction | NOT TESTED | Requires separate verification |
+| F09 | View leaderboard | PASS | Saved prediction appeared in leaderboard |
+| F10 | Send fan chat message | PASS | Message saved and retrieved |
+| F11 | Ask the Match | PARTIAL | Supported stored-data questions answered |
+| F12 | Responsive layout | NOT TESTED | Requires separate device-size verification |
 
 ## 5. API Tests
 
-Run these commands in CMD while the backend is running.
+The local backend was tested on port 4001.
 
-### Health check
+| Endpoint | Observed Result | Status |
+|---|---|---|
+| GET /api/health | HTTP 200 | PASS |
+| GET /api/matches | HTTP 200 | PASS |
+| GET /api/matches/demo/score | HTTP 200 | PASS |
+| GET /api/matches/demo/balls?since=0 | HTTP 200 | PASS |
+| POST /api/auth/signup | HTTP 201 | PASS |
+| POST /api/auth/login | HTTP 200 | PASS |
+| POST /api/matches/demo/predictions | HTTP 201 | PASS |
+| GET /api/matches/demo/predictions/mine | Saved prediction returned | PASS |
+| GET /api/matches/demo/leaderboard | HTTP 200 | PASS |
+| POST /api/matches/demo/chat | Message saved | PASS |
+| GET /api/matches/demo/chat | Saved message retrieved | PASS |
 
-```cmd
-curl http://localhost:4000/api/health
+Production health endpoint:
+
+```text
+https://krikbuzz-live-etws.onrender.com/api/health
 ```
 
-Expected: Successful health response.
+Observed response:
 
-### Match list
-
-```cmd
-curl http://localhost:4000/api/matches
+```json
+{"status":"ok"}
 ```
 
-Expected: Match data is returned.
-
-### Live actual data
-
-```cmd
-curl http://localhost:4000/api/live/actual
-```
-
-Expected: Live match data is returned if the endpoint is available.
-
-Record the actual HTTP status and response for each endpoint. Do not mark a test as passed merely because the command executes.
+Production match endpoint also returned the demo match and innings data.
 
 ## 6. Real-Time and WebSocket Tests
 
-| ID | Test | Expected Result | Status |
+| ID | Test | Status | Notes |
 |---|---|---|---|
-| R01 | Connect to demo WebSocket | Client establishes a connection | Pending |
-| R02 | Receive simulator event | New delivery event reaches connected clients | Pending |
-| R03 | Sequence validation | Delivery sequence increases correctly | Pending |
-| R04 | Disconnect and reconnect | Client reconnects successfully | Pending |
-| R05 | Event replay | Missed stored events are replayed in sequence order | Pending |
-| R06 | Duplicate handling | Already processed events are not applied twice | Pending |
-| R07 | Multiple browser clients | Connected clients receive live updates | Pending |
+| R01 | Connect to demo WebSocket | PASS | Connection established |
+| R02 | Receive simulator events | PASS | Ball events observed |
+| R03 | Sequence validation | PASS | Sequence numbers observed |
+| R04 | Reconnection | PASS | Reconnection established |
+| R05 | Event replay | PASS | Event with sequence 201 replayed after requesting events since 200 |
+| R06 | Duplicate handling | NOT TESTED | Requires separate client-side verification |
+| R07 | Multiple browser clients | NOT TESTED | Requires separate multi-client test |
 
 ## 7. Prediction Tests
 
-- Submit a prediction before the relevant over starts.
-- Attempt to submit a duplicate prediction.
-- Attempt to submit a prediction after the over has started.
-- Verify the prediction result after the over is completed.
-- Check leaderboard points against the scoring rules.
+Verified:
+- A valid prediction was submitted successfully.
+- The API returned the saved prediction.
+- The prediction included match cycle, innings, over and bucket information.
+- The leaderboard reflected the submitted prediction.
 
-Expected scoring:
+Observed prediction response:
+- Status: HTTP 201
+- Prediction status: pending
+- Bucket: 6-10
+- Match cycle and innings information returned.
+
+Additional cases requiring separate verification:
+- Duplicate prediction rejection.
+- Submission after the target over starts.
+- Final scoring after the over completes.
+- Exact and adjacent bucket scoring.
+
+Scoring rules documented by the application:
 
 | Prediction Result | Points |
 |---|---:|
@@ -120,70 +139,104 @@ Expected scoring:
 | Adjacent bucket | 3 |
 | Two buckets away | 0 |
 
-All results must be verified against the backend response and stored data.
-
 ## 8. Security Tests
 
-| ID | Test | Expected Result | Status |
+| ID | Test | Status | Notes |
 |---|---|---|---|
-| S01 | Access protected endpoint without token | Request is rejected where authentication is required | Pending |
-| S02 | Login with invalid credentials | Authentication fails | Pending |
-| S03 | Fan attempts admin operation | Request is rejected | Pending |
-| S04 | Check password storage | Passwords are not stored as plain text | Pending |
-| S05 | Check environment files | Actual `.env` is excluded from Git | Pending |
-| S06 | Public signup role | User cannot assign themselves an admin role | Pending |
-| S07 | Invalid request data | Backend validates or rejects invalid input | Pending |
+| S01 | Access protected endpoint without token | NOT TESTED | Requires separate test |
+| S02 | Login with invalid credentials | NOT TESTED | Requires separate test |
+| S03 | Fan attempts admin operation | NOT TESTED | Requires separate test |
+| S04 | Check password storage | NOT TESTED | Requires database inspection |
+| S05 | Check environment files | PASS | `.env` and database files are ignored by Git |
+| S06 | Public signup role protection | NOT TESTED | Requires separate verification |
+| S07 | Invalid request data | NOT TESTED | Requires separate negative tests |
+
+Repository checks performed:
+- `git status` reported a clean working tree.
+- `git ls-files .env server/data client/dist` returned no tracked files.
+- `git check-ignore` confirmed `.env`, SQLite data and frontend build output are ignored.
+- `git diff --check` completed without errors.
+
+These checks do not constitute a full security audit.
 
 ## 9. AI and Fallback Tests
 
-| ID | Test | Expected Result | Status |
+| ID | Test | Status | Notes |
 |---|---|---|---|
-| A01 | Ask a question supported by stored match data | Answer reflects available data | Pending |
-| A02 | Ask an unsupported question | System avoids inventing unsupported statistics | Pending |
-| A03 | Test commentary without Gemini configuration | Local fallback works where implemented | Pending |
-| A04 | Test optional Gemini integration | Provider response is verified only when a valid key is configured | Not configured / Pending |
-| A05 | Test chat moderation | Configured moderation path or local baseline behaves as expected | Pending |
+| A01 | Ask supported stored-data question | PASS | Top scorer, run rate and innings questions answered |
+| A02 | Ask unsupported question | PARTIAL | Unsupported calculations are limited |
+| A03 | Test without Gemini configuration | PASS | Local deterministic fallback returned answers |
+| A04 | Test Gemini integration | NOT CONFIGURED | No successful Gemini API request verified |
+| A05 | Test chat moderation | NOT TESTED | Requires dedicated moderation tests |
 
-**Important:** Gemini must not be described as active or verified unless a real API request has been tested successfully.
+Important:
+The current Ask the Match fallback uses available match data. It should not be described as a fully integrated generative AI service. Gemini remains optional and was not configured during this testing cycle.
 
-## 10. Production Readiness Checks
+## 10. Production Deployment
 
-Before public deployment:
+| Component | Result | Status |
+|---|---|---|
+| Backend deployment | Render Web Service | PASS |
+| Frontend deployment | Render Static Site | PASS |
+| Backend health endpoint | HTTP 200 | PASS |
+| Production match endpoint | Match data returned | PASS |
+| Frontend production build | Vite build successful | PASS |
+| Node.js runtime | 22.16.0 | PASS |
+| Dependency installation | npm ci successful | PASS |
+| WebSocket production verification | Requires separate test | NOT TESTED |
+| Persistent SQLite disk | Not available on Render Free | LIMITATION |
 
-- [ ] Set a strong production JWT secret.
-- [ ] Configure production environment variables.
-- [ ] Keep `.env` and database files out of source control.
-- [ ] Configure the frontend's production API and WebSocket URLs.
-- [ ] Restrict CORS to the intended frontend origin.
-- [ ] Use HTTPS and secure production configuration.
-- [ ] Confirm persistent database storage.
-- [ ] Confirm WebSocket connections work on the deployed backend.
-- [ ] Verify signup, login, predictions, chat and match updates on the public URL.
-- [ ] Verify logs do not expose secrets or passwords.
+### Render Free storage limitation
 
-## 11. Test Execution Log
+The backend currently uses SQLite on the service's local filesystem.
 
-Record actual results here after running the tests.
+Render Free does not support persistent disks. Database contents may be lost after a filesystem reset, redeployment or other service lifecycle event.
 
-| Date | Test Area | Result | Notes |
-|---|---|---|---|
-| Not recorded | Functional | Not recorded | Awaiting execution |
-| Not recorded | API | Not recorded | Awaiting execution |
-| Not recorded | WebSocket | Not recorded | Awaiting execution |
-| Not recorded | Predictions | Not recorded | Awaiting execution |
-| Not recorded | Security | Not recorded | Awaiting execution |
-| Not recorded | AI | Not recorded | Awaiting execution |
+The current deployment is intended as a demonstration environment, not a production system requiring durable user data.
+
+## 11. Build and Code Checks
+
+| Check | Result | Status |
+|---|---|---|
+| Frontend production build | 1,577 modules transformed successfully | PASS |
+| Backend JavaScript syntax | All five source files checked | PASS |
+| Dependency installation | npm ci successful | PASS |
+| Git whitespace validation | git diff --check successful | PASS |
+| Git repository status | Clean working tree | PASS |
+| Git secret/database exclusion | Verified | PASS |
 
 ## 12. Known Testing Limitations
 
 - The demo match uses simulated cricket events.
-- Official provider ball-by-ball integration requires additional verification.
-- Gemini integration is optional and must be tested separately.
+- Official provider ball-by-ball integration has not been verified in production.
+- Gemini integration is optional and not configured.
+- The Ask the Match fallback supports a limited set of stored-data questions.
+- Persistent SQLite storage is unavailable on the selected Render Free plan.
 - Large-scale concurrent WebSocket performance has not been established.
-- A 100,000-client load test must not be claimed unless it has actually been performed.
+- No 100,000-client load test has been performed.
+- Full penetration testing and comprehensive automated test coverage have not been established.
+
+## 13. Test Execution Summary
+
+Testing was performed during the local development and deployment process on 27 December 2026.
+
+| Test Area | Summary |
+|---|---|
+| Backend startup | Passed |
+| API and database operations | Core checks passed |
+| Authentication | Signup and login passed |
+| Predictions | Submission and retrieval passed |
+| Leaderboard | Passed |
+| Fan chat | Submission and history passed |
+| Ask the Match | Partial, with documented limitations |
+| WebSocket | Connection and replay passed locally |
+| Frontend build | Passed |
+| Production deployment | Frontend and backend deployed |
+| Security | Repository hygiene checks passed; full audit not performed |
+| Load testing | Not performed |
 
 ---
 
 **Project:** Krikbuzz Live
-**Challenge:** India AI Open — Round 2
-**Category:** Full Stack Developer — Build
+**Challenge:** India AI Open â€” Round 2
+**Category:** Full Stack Developer â€” Build
