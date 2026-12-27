@@ -117,7 +117,7 @@ krikbuzz-live/
 
 ## 4. Requirements
 
-- Node.js 20 or later.
+- Node.js 22.16.0 (tested runtime).
 - npm.
 - A modern web browser.
 
@@ -126,6 +126,15 @@ Optional integrations:
 - Gemini API key.
 - Licensed cricket data provider API key.
 
+---
+## Live Demo
+
+- **Frontend:** https://krikbuzz-live-client-oq1x.onrender.com
+- **Backend API:** https://krikbuzz-live-etws.onrender.com
+- **API Health:** https://krikbuzz-live-etws.onrender.com/api/health
+- **GitHub Repository:** https://github.com/ManikyaVarshney/krikbuzz-live
+
+**Deployment note:** The demo is hosted on Render Free. Its SQLite database uses temporary filesystem storage, so data may be lost after service restarts, redeployments or filesystem resets. The free backend may also sleep during inactivity. This deployment is intended for evaluation and demonstration, not production use.
 ---
 
 ## 5. Installation and Local Setup
@@ -159,7 +168,7 @@ Never publish `.env` or share its secrets.
 From the project root:
 
 ```cmd
-npm install
+npm ci
 ```
 
 ### Step 4 — Start the backend
